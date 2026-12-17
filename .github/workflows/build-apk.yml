@@ -28,7 +28,7 @@ jobs:
             echo "PF_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           fi
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: ./gradlew --no-daemon testDebugUnitTest -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2/
       - name: Build APK
         env:
           PF_KEYSTORE_PASSWORD: ${{ secrets.PF_KEYSTORE_PASSWORD }}
@@ -55,3 +55,16 @@ jobs:
           name: PosterForge-apk
           path: app/build/outputs/apk/**/*.apk
           retention-days: 30
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-latest
+          name: PosterForge Latest APK
+          body: |
+            Automated Android APK build for **PosterForge** (commit `${{ github.sha }}`).
+          files: app/build/outputs/apk/**/*.apk
+          prerelease: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
